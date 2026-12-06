@@ -1,66 +1,74 @@
 "use client";
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { Download, Github, Linkedin } from "lucide-react";
-import { profile, skills } from "@/data/portfolio";
-
-const Scene = dynamic(() => import("./Scene"), { ssr: false });
+import { ArrowDown, Bot, Download, Github, Layers, Linkedin, MessagesSquare } from "lucide-react";
+import { profile } from "@/data/portfolio";
 
 const btn = "inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all hover:-translate-y-0.5";
 const ease = [0.22, 1, 0.36, 1] as const;
 const up = (d: number) => ({
-  initial: { opacity: 0, y: 30, filter: "blur(6px)" },
+  initial: { opacity: 0, y: 24, filter: "blur(6px)" },
   animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-  transition: { duration: 0.8, delay: d, ease },
+  transition: { duration: 0.9, delay: d, ease },
 });
 
+const FOCUS = [
+  { icon: Bot, title: "Agentic AI", text: "Multi-agent systems with LangGraph & LangChain" },
+  { icon: MessagesSquare, title: "LLM applications", text: "RAG, tool calling, real-time voice AI" },
+  { icon: Layers, title: "Full-stack AI", text: "FastAPI, Node.js & React around the models" },
+];
+
+/**
+ * Hero copy layered over the persistent 3D workspace (rendered by <Backdrop/> in the layout).
+ * The scene's camera frames the subject to the right on desktop and above the copy on mobile.
+ */
 export default function Hero() {
   return (
-    <section id="home" className="relative flex min-h-screen items-center overflow-hidden px-6 pb-16 pt-28">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(124,58,237,0.28),transparent)]" aria-hidden />
-      <div className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-3/5 opacity-70 md:block" aria-hidden>
-        <Scene />
-      </div>
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
-        <div>
-          <motion.p {...up(0.1)} className="text-lg text-zinc-400">Hi, I&apos;m</motion.p>
-          <motion.h1 {...up(0.2)} className="grad-text text-6xl font-bold leading-[1.02] tracking-tight sm:text-7xl lg:text-8xl">
+    <section id="home" className="relative flex min-h-[100svh] items-end overflow-hidden px-6 pb-24 pt-28 lg:items-center lg:pb-16">
+      {/* legibility scrim: left-to-right on desktop, bottom-up on mobile */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-transparent lg:bg-gradient-to-r lg:from-ink/95 lg:via-ink/55 lg:to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink to-transparent" />
+
+      <div className="relative mx-auto w-full max-w-7xl">
+        <div className="max-w-xl">
+          <motion.p {...up(0.15)} className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.22em] text-cyan-300">
+            <span className="relative flex h-2 w-2" aria-hidden>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" />
+            </span>
+            Agentic AI · LLMs · Applied ML
+          </motion.p>
+          <motion.h1 {...up(0.25)} className="mt-5 text-5xl font-bold leading-[0.98] tracking-tight text-white sm:text-7xl lg:text-[5.5rem]">
             {profile.name}
           </motion.h1>
-          <motion.p {...up(0.35)} className="mt-5 text-xl text-zinc-200 sm:text-2xl">{profile.role}</motion.p>
-          <motion.p {...up(0.5)} className="mt-4 max-w-xl text-zinc-400">{profile.intro}</motion.p>
-          <motion.div {...up(0.65)} className="mt-8 flex flex-wrap gap-3">
-            <a href="#projects" className={`${btn} bg-violet text-white shadow-[0_0_30px_-6px_#a855f7] hover:bg-purple-500`}>View projects</a>
-            <a href={profile.resume} download className={`${btn} border border-line text-zinc-200 hover:border-violet`}><Download size={16} />Download resume</a>
-            <a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" className={`${btn} border border-line px-3.5 text-zinc-300 hover:border-violet`}><Github size={18} /></a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className={`${btn} border border-line px-3.5 text-zinc-300 hover:border-violet`}><Linkedin size={18} /></a>
+          <motion.p {...up(0.4)} className="mt-4 text-xl font-medium sm:text-2xl">
+            <span className="grad-text">{profile.role}</span>
+          </motion.p>
+          <motion.p {...up(0.5)} className="mt-4 max-w-lg text-base leading-relaxed text-slate-300 sm:text-lg">
+            {profile.tagline}
+          </motion.p>
+
+          <motion.div {...up(0.62)} className="mt-8 flex flex-wrap gap-3">
+            <a href="#projects" className={`${btn} bg-cyan-400 text-ink shadow-[0_0_32px_-8px_#22d3ee] hover:bg-cyan-300`}>View projects</a>
+            <a href={profile.resume} download className={`${btn} border border-white/15 bg-ink/40 text-slate-100 hover:border-cyan-400/70`}><Download size={16} />Resume</a>
+            <a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" className={`${btn} border border-white/15 bg-ink/40 px-3.5 text-slate-300 hover:border-cyan-400/70 hover:text-white`}><Github size={18} /></a>
+            <a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className={`${btn} border border-white/15 bg-ink/40 px-3.5 text-slate-300 hover:border-cyan-400/70 hover:text-white`}><Linkedin size={18} /></a>
           </motion.div>
+
+          <motion.ul {...up(0.78)} className="mt-10 grid gap-3 sm:grid-cols-3" aria-label="Focus areas">
+            {FOCUS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="border-l border-white/10 pl-3">
+                <div className="flex items-center gap-2 text-sm font-medium text-white"><Icon size={15} className="text-cyan-300" aria-hidden />{title}</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">{text}</p>
+              </li>
+            ))}
+          </motion.ul>
         </div>
-        <motion.div {...up(0.8)} className="hidden rounded-2xl border border-line bg-panel/80 p-5 font-mono text-[13px] leading-6 backdrop-blur lg:block">
-          <div className="mb-3 flex items-center gap-2" aria-hidden>
-            <i className="h-3 w-3 rounded-full bg-red-500" /><i className="h-3 w-3 rounded-full bg-yellow-500" /><i className="h-3 w-3 rounded-full bg-green-500" />
-            <span className="ml-2 text-zinc-500">engineer.ts</span>
-          </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap text-zinc-300">{`const yash = {
-  role: "AI Engineer",
-  focus: "Agentic AI & Intelligent Systems",
-  specialties: [
-    "Multi-Agent Systems",
-    "Real-Time Voice AI",
-    "Geospatial Intelligence"
-  ],
-  stack: [
-    "Python",
-    "LangGraph",
-    "LangChain",
-    "LiveKit"
-  ],
-  architecture: ["RAG", "Tool Calling", "Stateful Workflows"],
-  achievement: "1st Place — NIT Hamirpur Hackathon 2025",
-  graduating: "B.Tech CSE · 2027",
-};`}</pre>
-        </motion.div>
       </div>
+
+      <a href="#about" className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-slate-500 transition-colors hover:text-cyan-300 lg:flex">
+        Scroll
+        <ArrowDown size={14} className="animate-bounce motion-reduce:animate-none" aria-hidden />
+      </a>
     </section>
   );
 }

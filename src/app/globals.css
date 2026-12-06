@@ -2,11 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; scroll-padding-top: 5rem; background: #08060f; }
-body { @apply bg-ink font-sans text-zinc-200 antialiased; overflow-x: hidden; }
-::selection { background: #a855f7; color: #fff; }
-:focus-visible { outline: 2px solid #a855f7; outline-offset: 3px; border-radius: 6px; }
-.grad-text { background: linear-gradient(100deg, #c084fc 10%, #60a5fa 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; background: #03050b; }
+body { @apply bg-ink font-sans text-slate-200 antialiased; overflow-x: hidden; }
+::selection { background: #22d3ee; color: #03050b; }
+:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; border-radius: 6px; }
+.grad-text { background: linear-gradient(100deg, #67e8f9 0%, #60a5fa 55%, #a78bfa 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Glass card used across sections: opaque enough to read over the moving scene, no backdrop blur (cheap). */
+.card { @apply rounded-2xl border border-white/[0.07] bg-[#070c19]/80 shadow-[0_20px_60px_-30px_rgba(0,0,0,.8)]; }
 .link-u { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .3s; }
 .link-u:hover { background-size: 100% 1px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -14,8 +16,8 @@ body { @apply bg-ink font-sans text-zinc-200 antialiased; overflow-x: hidden; }
 /* ── Project showcase: HUD primitives ─────────────────────────────── */
 .hud-grid {
   background-image:
-    linear-gradient(rgba(168, 85, 247, .07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 85, 247, .07) 1px, transparent 1px);
+    linear-gradient(rgba(59, 130, 246, .06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, .06) 1px, transparent 1px);
   background-size: 56px 56px;
   -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 35%, #000 25%, transparent 75%);
   mask-image: radial-gradient(ellipse 75% 55% at 50% 35%, #000 25%, transparent 75%);
@@ -26,7 +28,7 @@ body { @apply bg-ink font-sans text-zinc-200 antialiased; overflow-x: hidden; }
 .hud-frame { position: relative; }
 .hud-frame::after {
   content: ""; position: absolute; inset: -1px; pointer-events: none; z-index: 2;
-  --c: var(--acc, #a855f7); --l: 14px;
+  --c: var(--acc, #22d3ee); --l: 14px;
   background:
     linear-gradient(var(--c), var(--c)) top left / var(--l) 1px no-repeat,
     linear-gradient(var(--c), var(--c)) top left / 1px var(--l) no-repeat,
@@ -43,11 +45,11 @@ body { @apply bg-ink font-sans text-zinc-200 antialiased; overflow-x: hidden; }
 /* Cursor spotlight: --mx / --my are set from JS on pointer move. */
 .spot::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .4s;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--acc, #a855f7) 13%, transparent), transparent 65%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--acc, #22d3ee) 13%, transparent), transparent 65%);
 }
 .spot:hover::before { opacity: 1; }
 
-.text-outline { color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--acc, #a855f7) 70%, transparent); }
+.text-outline { color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--acc, #22d3ee) 70%, transparent); }
 
 /* Animations: transform/opacity only. Paused when off-screen (.fx-paused) or reduced motion. */
 @keyframes fx-flow { to { background-position: 24px 0; } }
@@ -66,10 +68,17 @@ body { @apply bg-ink font-sans text-zinc-200 antialiased; overflow-x: hidden; }
 .fx-fill { animation: fx-fill 6s ease-out infinite; }
 @keyframes fx-step { 0%, 12.5% { opacity: 1; } 13%, 100% { opacity: 0; } }
 .fx-step { animation: fx-step 8s linear infinite; opacity: 0; }
+@keyframes fx-step4 { 0%, 24% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.fx-step4 { animation: fx-step4 8s linear infinite; opacity: 0; }
+@keyframes fx-sweep { 0%, 100% { transform: rotate(-70deg); } 50% { transform: rotate(55deg); } }
+.fx-sweep { transform-box: view-box; transform-origin: 50% 100%; animation: fx-sweep 6s ease-in-out infinite; }
+
+@keyframes fx-dash { to { stroke-dashoffset: -18; } }
+.fx-dash { animation: fx-dash 1s linear infinite; }
 
 .fx-paused, .fx-paused * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   [class*="fx-"] { animation: none !important; }
-  .fx-stage, .fx-step { opacity: 0; }
-  .fx-stage.fx-first, .fx-step.fx-first { opacity: 1; }
+  .fx-stage, .fx-step, .fx-step4 { opacity: 0; }
+  .fx-stage.fx-first, .fx-step.fx-first, .fx-step4.fx-first { opacity: 1; }
 }

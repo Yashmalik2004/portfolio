@@ -11,7 +11,13 @@ npm start
 ```
 
 ## Update content
-All content lives in `src/data/portfolio.ts`. Project case studies (Chef, Voice AI Agent, Cropie) are the `projects` array there; add real repo/demo URLs to each project's `links` field and the buttons appear automatically. Showcase components live in `src/components/projects/`. Replace `public/Yash_Malik_Resume.pdf` to update the resume download.
+All content lives in `src/data/portfolio.ts`. Project case studies (StackTester, Voice AI Agent, Chef, Cropie) are the `projects` array there; add real repo/demo URLs to each project's `links` field and the buttons appear automatically. Showcase components live in `src/components/projects/`. The resume button points at `profile.resume` (`public/Yash_AiAgent.pdf`).
+
+## Cinematic 3D background (`src/components/scene/`)
+- `Backdrop.tsx`: fixed full-screen layer mounted once in `app/layout.tsx`, so the scene never resets while the page scrolls. Detects WebGL, quality tier and reduced motion; scroll-linked dimming; pause/play control.
+- `Stage.tsx`: canvas, lighting, procedural reflection environment, bloom/vignette. `timeline.ts`: camera keyframes on a closed spline (seamless loop) and shared timing state. `CameraRig.tsx`: drives the camera.
+- `Character.tsx`: procedural stylised likeness (no external model). `Laptop.tsx` + `screens.ts`: canvas-texture screens, including the profile reveal. `Workspace.tsx`: desk, monitors, props, holograms.
+- Review helpers (query string): `?t=45&freeze` jumps to and holds a moment in the loop, `?tier=high|medium|low` forces quality, `?cam=px,py,pz,tx,ty,tz,fov` pins the camera.
 
 ## Contact form
 Without configuration the form opens your email client (mailto). To send directly, create a Formspree form

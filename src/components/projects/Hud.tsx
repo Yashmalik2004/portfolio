@@ -22,7 +22,7 @@ export function Panel({
         e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
         e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
       }}
-      className={`hud-frame spot relative overflow-hidden rounded-[3px] border border-white/[0.07] bg-panel/50 backdrop-blur-md ${live ? "" : "fx-paused"} ${className}`}
+      className={`hud-frame spot relative overflow-hidden rounded-[3px] border border-white/[0.07] bg-[#070c19]/85 ${live ? "" : "fx-paused"} ${className}`}
     >
       <div className="hud-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <div
@@ -30,7 +30,7 @@ export function Panel({
         style={{ background: accent }}
         aria-hidden
       />
-      <div className="relative z-[3] flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+      <div className="relative z-[3] flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
         <span className="flex items-center gap-2">
           <i className="fx-blink h-1.5 w-1.5 rounded-full" style={{ background: accent, boxShadow: `0 0 8px ${accent}` }} aria-hidden />
           {title}
@@ -61,7 +61,7 @@ export function Node({
         style={{ borderColor: accent, boxShadow: `0 0 22px -4px ${accent}, inset 0 0 18px -8px ${accent}`, animationDelay: `${delay}s` }}
       />
       <div className="truncate font-mono text-[10px] font-medium tracking-[0.04em] text-white sm:text-xs sm:tracking-[0.12em]">{label}</div>
-      <div className="mt-1 truncate font-mono text-[9px] tracking-tight sm:tracking-normal text-zinc-500 sm:text-[10px]">{sub}</div>
+      <div className="mt-1 truncate font-mono text-[9px] tracking-tight sm:tracking-normal text-slate-500 sm:text-[10px]">{sub}</div>
     </div>
   );
 }

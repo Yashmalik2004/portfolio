@@ -1,12 +1,13 @@
 export const profile = {
   name: "Yash Malik",
-  role: "Computer Science Engineer · Agentic AI & Machine Learning",
+  role: "AI Engineer | Agentic AI Developer",
+  tagline: "Building intelligent systems through Agentic AI, LLMs, and applied machine learning.",
   intro:
-    "I build multi-agent AI systems and the backends around them. Winner of the NIT Hamirpur Hackathon 2025, currently completing a B.Tech in Computer Science.",
+    "AI Engineer focused on Agentic AI, LLM-powered applications, and applied machine learning. Experienced in building multi-agent systems using LangGraph and LangChain, developing computer vision solutions, and integrating AI into full-stack applications. Strong expertise in Python, model development, and AI workflow orchestration.",
   email: "yashmalik4832004two@gmail.com",
   github: "https://github.com/Yashmalik2004",
   linkedin: "https://linkedin.com/in/yash-malik-a03559322",
-  resume: "/Yash_Malik_Resume.pdf",
+  resume: "/Yash_AiAgent.pdf",
   profiles: [
     { label: "LeetCode", href: "https://leetcode.com/YashMalik004" },
     { label: "GeeksForGeeks", href: "https://www.geeksforgeeks.org/user/YashMalik004" },
@@ -16,22 +17,40 @@ export const profile = {
 
 export const stats = [
   { value: "1st", label: "NIT Hamirpur Hackathon 2025" },
-  { value: "2", label: "Agentic AI projects shipped" },
+  { value: "4", label: "Featured AI systems" },
   { value: "96.4%", label: "Accuracy, Liver Cirrhosis model" },
   { value: "8.46", label: "CGPA (out of 10)" },
 ];
 
 export const skills = [
-  { group: "Languages", items: ["C++", "Python", "JavaScript", "Java"] },
-  { group: "AI / ML", items: ["LangChain", "LangGraph", "YOLO", "OpenCV", "Machine Learning"] },
-  { group: "Backend", items: ["Node.js", "Express.js", "REST APIs", "JWT"] },
-  { group: "Frontend", items: ["React.js", "HTML5", "CSS3"] },
-  { group: "Databases", items: ["PostgreSQL", "MySQL", "MongoDB", "Supabase"] },
-  { group: "Cloud & DevOps", items: ["AWS", "Docker", "Kubernetes", "Google Cloud", "GitHub Actions"] },
-  { group: "Tools", items: ["Git", "GitHub", "Postman", "VS Code", "Excel", "Power BI"] },
-];
+  { group: "Programming", icon: "code", items: ["Python", "C++", "JavaScript", "Java", "SQL"] },
+  { group: "Agentic AI", icon: "agents", items: ["LangGraph", "LangChain", "Multi-Agent Systems", "Tool Calling", "Stateful Workflows"] },
+  { group: "LLM Engineering", icon: "llm", items: ["RAG", "OpenAI", "Groq", "Prompt Engineering", "Embeddings"] },
+  { group: "Machine Learning", icon: "ml", items: ["Scikit-learn", "TensorFlow", "Classification", "Feature Engineering", "Model Evaluation"] },
+  { group: "Computer Vision", icon: "vision", items: ["YOLO", "OpenCV", "Image Processing"] },
+  { group: "Backend", icon: "server", items: ["FastAPI", "Node.js", "Express.js", "REST APIs"] },
+  { group: "Frontend", icon: "layout", items: ["React.js", "HTML", "CSS"] },
+  { group: "Databases", icon: "db", items: ["PostgreSQL", "MySQL", "MongoDB", "ChromaDB"] },
+  { group: "Tools", icon: "tools", items: ["Docker", "Git", "GitHub", "Postman"] },
+] as const;
+
+/** Shown on the 3D laptop screen in the hero scene. */
+export const highlights = ["Python", "LangGraph", "LangChain", "Multi-Agent Systems", "RAG", "Machine Learning", "Computer Vision", "FastAPI", "React"];
 
 export const experience = [
+  {
+    company: "RYM Grenergy",
+    role: "AI Intern",
+    period: "2026",
+    place: "India",
+    current: true,
+    points: [
+      "Building an AI-powered textile assessment application for BWorth, automating fabric composition analysis, quality inspection, and material valuation through image-based AI solutions.",
+      "Designed and experimented with 13-class fabric composition models using ResNet-50, evaluating dataset quality, preprocessing pipelines, and model generalization across textile categories.",
+      "Developing a scalable AI integration pipeline to transform fabric images into structured assessment outputs, supporting automated textile evaluation and application-level integration.",
+    ],
+    tech: ["ResNet-50", "Computer Vision", "Image Classification", "AI Pipelines"],
+  },
   {
     company: "Unified Mentor",
     role: "Machine Learning Intern Trainee",
@@ -43,11 +62,12 @@ export const experience = [
       "Delivered 3 end-to-end solutions: Fraud Detection, Liver Cirrhosis Stage Prediction and ASL Detection.",
     ],
     tech: ["Scikit-learn", "Pandas", "NumPy"],
+    current: false,
   },
 ];
 
 export type Project = {
-  id: "chef" | "voice" | "cropie";
+  id: "stacktester" | "voice" | "chef" | "cropie";
   no: string;
   name: string;
   tagline: string;
@@ -70,8 +90,97 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    id: "chef",
+    id: "stacktester",
     no: "01",
+    name: "StackTester",
+    tagline: "AI-Powered Infrastructure Resilience Testing Platform",
+    category: "Agentic AI / Infrastructure Reliability",
+    year: "2026",
+    accent: "#22d3ee",
+    summary:
+      "Developed an AI-powered infrastructure resilience testing platform featuring a 2-agent architecture to automate failure scenario planning, infrastructure testing, and evidence-based root cause analysis.",
+    overview:
+      "StackTester pairs two specialised LangGraph agents with a deterministic fault-injection harness. A Resilience Planning Agent analyses a Docker Compose stack and generates failure hypotheses; the platform then injects faults with Docker and Toxiproxy, simulating Redis and PostgreSQL failures while monitoring latency, availability, fault containment and recovery. A Resilience Analysis Agent turns the collected evidence into root cause analysis and a weighted 100-point resilience score across four dimensions.",
+    problem:
+      "Knowing how a service stack behaves when a dependency slows down or disappears means planning failure scenarios, injecting faults reproducibly and interpreting the evidence afterwards. StackTester automates that loop: agents plan and analyse, while fault injection itself stays deterministic.",
+    metrics: [
+      { value: "2", label: "Specialised agents" },
+      { value: "4", label: "Fault-injection scenarios" },
+      { value: "100-pt", label: "Weighted resilience score" },
+    ],
+    architecture: [
+      { title: "Stack ingestion", detail: "Docker Compose infrastructure is analysed to understand services and their dependencies." },
+      { title: "Resilience Planning Agent", detail: "A LangGraph agent backed by OpenAI LLMs generates failure hypotheses and plans test scenarios." },
+      { title: "Deterministic fault injection", detail: "Docker and Toxiproxy inject faults reproducibly, simulating Redis and PostgreSQL failures." },
+      { title: "Observation", detail: "Latency, availability, fault containment and recovery performance are monitored during each scenario." },
+      { title: "Resilience Analysis Agent", detail: "Performs evidence-based root cause analysis on the collected results." },
+      { title: "Resilience scoring", detail: "A weighted 100-point scoring system across four dimensions summarises the stack's resilience." },
+    ],
+    implementation: [
+      "Built specialised Resilience Planning and Resilience Analysis Agents using LangGraph and OpenAI LLMs",
+      "Automated Docker Compose infrastructure analysis and failure hypothesis generation",
+      "Implemented deterministic fault-injection testing using Docker and Toxiproxy",
+      "Simulated Redis and PostgreSQL failures",
+      "Monitored latency, availability, fault containment, and recovery performance",
+      "Engineered a weighted 100-point resilience scoring system across 4 dimensions",
+      "Validated the system through 4 fault-injection scenarios covering latency, bandwidth, database timeout, and network partition failures",
+    ],
+    highlights: [
+      "Planning and Analysis agents built with LangGraph and OpenAI LLMs",
+      "Deterministic fault injection with Docker and Toxiproxy: Redis and PostgreSQL failures",
+      "Weighted 100-point resilience score across 4 dimensions",
+      "Validated on 4 scenarios: latency, bandwidth, database timeout, network partition",
+    ],
+    stack: ["Python", "LangGraph", "FastAPI", "React", "Docker", "Toxiproxy", "OpenAI"],
+    links: { github: "https://github.com/Yashmalik2004/Penthara-StackTester" },
+  },
+  {
+    id: "voice",
+    no: "02",
+    name: "Voice AI Agent",
+    tagline: "Real-Time AI Voice Support",
+    category: "Conversational AI / Voice AI / RAG",
+    year: "2026",
+    accent: "#818cf8",
+    summary:
+      "Developed a real-time AI voice support platform using LiveKit and Python, enabling browser-based voice conversations for e-commerce order tracking, returns, and product-related queries.",
+    overview:
+      "Voice AI Agent is a browser-based voice support platform built with LiveKit and Python. Customers hold natural spoken conversations about order tracking, returns and product questions. Speech streams through Deepgram, OpenAI and Cartesia. The LLM can call tools against order data and retrieve policy context with RAG, and a FastAPI backend handles sessions, auth and persistence.",
+    problem:
+      "E-commerce support questions such as \"where is my order?\", \"how do I return this?\" and \"what's the policy?\" are repetitive, but answering them by voice is hard. Replies must arrive fast enough to feel conversational, stay grounded in real order data and store policy, and cope with people interrupting mid-sentence.",
+    metrics: [
+      { value: "0.7s", label: "Endpointing" },
+      { value: "4", label: "LLM function tools" },
+      { value: "10 min", label: "LiveKit JWT lifetime" },
+    ],
+    architecture: [
+      { title: "Browser ↔ LiveKit", detail: "Users join a LiveKit room from the browser using short-lived 10-minute JWTs." },
+      { title: "Voice activity & turns", detail: "Silero VAD with turn detection and 0.7-second endpointing; barge-in lets users interrupt the agent mid-reply." },
+      { title: "Speech-to-text", detail: "Deepgram transcribes the user's speech as a stream." },
+      { title: "LLM + tools + RAG", detail: "OpenAI reasons over the conversation, calls four function tools and grounds answers with OpenAI embeddings in PostgreSQL pgvector." },
+      { title: "Text-to-speech", detail: "Cartesia synthesises the response and streams it back into the room." },
+      { title: "Backend & deployment", detail: "FastAPI with SQLAlchemy and PostgreSQL, API rate limiting, internal API auth, persistent voice sessions, Docker deployment." },
+    ],
+    implementation: [
+      "Three-stage streaming STT–LLM–TTS pipeline integrating Deepgram, OpenAI and Cartesia",
+      "Four LLM function-calling tools: order status retrieval, customer order lookup, return initiation and policy retrieval",
+      "Retrieval-Augmented Generation with OpenAI embeddings and PostgreSQL pgvector",
+      "FastAPI backend with SQLAlchemy and PostgreSQL",
+      "10-minute LiveKit JWTs, API rate limiting and internal API authentication",
+      "Persistent voice sessions and Docker-based deployment",
+    ],
+    highlights: [
+      "Streaming STT → LLM → TTS pipeline: Deepgram, OpenAI and Cartesia",
+      "Silero VAD turn detection with 0.7s endpointing and real-time barge-in",
+      "Four function-calling tools plus pgvector RAG for grounded answers",
+      "Production concerns built in: short-lived JWTs, rate limiting, internal auth, Docker",
+    ],
+    stack: ["Python", "LiveKit", "OpenAI", "Deepgram", "Silero VAD", "Cartesia", "FastAPI", "PostgreSQL", "SQLAlchemy", "pgvector", "Docker"],
+    links: { github: "https://github.com/Yashmalik2004/Voice-Assistant" },
+  },
+  {
+    id: "chef",
+    no: "03",
     name: "Chef",
     tagline: "AI Software Engineering Assistant",
     category: "Agentic AI / Multi-Agent Systems",
@@ -112,52 +221,8 @@ export const projects: Project[] = [
     links: { github: "https://github.com/Yashmalik2004/Chef" },
   },
   {
-    id: "voice",
-    no: "02",
-    name: "Voice AI Agent",
-    tagline: "Real-Time AI Voice Support",
-    category: "Conversational AI / Voice AI / RAG",
-    year: "2026",
-    accent: "#60a5fa",
-    summary:
-      "A real-time voice support platform for e-commerce. Customers talk to it in the browser about orders, returns and products, and it replies through a streaming STT → LLM → TTS pipeline grounded in live data.",
-    overview:
-      "Voice AI Agent is a browser-based voice support platform built with LiveKit and Python. Customers hold natural spoken conversations about order tracking, returns and product questions. Speech streams through Deepgram, OpenAI and Cartesia. The LLM can call tools against order data and retrieve policy context with RAG, and a FastAPI backend handles sessions, auth and persistence.",
-    problem:
-      "E-commerce support questions such as \"where is my order?\", \"how do I return this?\" and \"what's the policy?\" are repetitive, but answering them by voice is hard. Replies must arrive fast enough to feel conversational, stay grounded in real order data and store policy, and cope with people interrupting mid-sentence.",
-    metrics: [
-      { value: "0.7s", label: "Endpointing" },
-      { value: "4", label: "LLM function tools" },
-      { value: "10 min", label: "LiveKit JWT lifetime" },
-    ],
-    architecture: [
-      { title: "Browser ↔ LiveKit", detail: "Users join a LiveKit room from the browser using short-lived 10-minute JWTs." },
-      { title: "Voice activity & turns", detail: "Silero VAD with turn detection and 0.7-second endpointing; barge-in lets users interrupt the agent mid-reply." },
-      { title: "Speech-to-text", detail: "Deepgram transcribes the user's speech as a stream." },
-      { title: "LLM + tools + RAG", detail: "OpenAI reasons over the conversation, calls four function tools and grounds answers with OpenAI embeddings in PostgreSQL pgvector." },
-      { title: "Text-to-speech", detail: "Cartesia synthesises the response and streams it back into the room." },
-      { title: "Backend & deployment", detail: "FastAPI with SQLAlchemy and PostgreSQL, API rate limiting, internal API auth, persistent voice sessions, Docker deployment." },
-    ],
-    implementation: [
-      "Three-stage streaming STT–LLM–TTS pipeline integrating Deepgram, OpenAI and Cartesia",
-      "Four LLM function-calling tools: order status retrieval, customer order lookup, return initiation and policy retrieval",
-      "Retrieval-Augmented Generation with OpenAI embeddings and PostgreSQL pgvector",
-      "FastAPI backend with SQLAlchemy and PostgreSQL",
-      "10-minute LiveKit JWTs, API rate limiting and internal API authentication",
-      "Persistent voice sessions and Docker-based deployment",
-    ],
-    highlights: [
-      "Streaming STT → LLM → TTS pipeline: Deepgram, OpenAI and Cartesia",
-      "Silero VAD turn detection with 0.7s endpointing and real-time barge-in",
-      "Four function-calling tools plus pgvector RAG for grounded answers",
-      "Production concerns built in: short-lived JWTs, rate limiting, internal auth, Docker",
-    ],
-    stack: ["Python", "LiveKit", "OpenAI", "Deepgram", "Silero VAD", "Cartesia", "FastAPI", "PostgreSQL", "SQLAlchemy", "pgvector", "Docker"],
-    links: { github: "https://github.com/Yashmalik2004/Voice-Assistant" },
-  },
-  {
     id: "cropie",
-    no: "03",
+    no: "04",
     name: "Cropie",
     tagline: "AI-Powered Crop Health Prediction & Monitoring",
     category: "AI / Geospatial Intelligence / Precision Agriculture",
@@ -210,12 +275,11 @@ export const achievements = [
     text: "Built an AI violence-detection system with YOLO and OpenCV that monitors real-time CCTV feeds, with a 4-member team in 58 hours.",
   },
   {
-    title: "Smart India Hackathon — Internal Finalist",
+    title: "Smart India Hackathon 2024 — University Finalist",
     meta: "K.R. Mangalam University · 2024",
     text: "Engineered Suraksha Yaatri, a tourist safety app with GPS tracking, emergency SOS and real-time alerts.",
   },
-  { title: "NPTEL — Database Management Systems", meta: "Certification", text: "" },
-  { title: "NPTEL — Machine Learning", meta: "Certification", text: "" },
+  { title: "NPTEL Certifications", meta: "Database Management Systems · Machine Learning", text: "" },
 ];
 
 export const education = {
@@ -226,4 +290,4 @@ export const education = {
   courses: ["Data Structures & Algorithms", "Operating Systems", "Computer Networks", "Database Management Systems", "Artificial Intelligence", "Machine Learning"],
 };
 
-export const nav = ["Home", "About", "Skills", "Experience", "Projects", "Achievements", "Contact"] as const;
+export const nav = ["Home", "About", "Skills", "Experience", "Projects", "Education", "Achievements", "Contact"] as const;

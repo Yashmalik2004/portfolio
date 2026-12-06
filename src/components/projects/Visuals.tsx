@@ -3,12 +3,98 @@ import { useId, useState } from "react";
 import type { Project } from "@/data/portfolio";
 import { Flow, Node, Panel } from "./Hud";
 
-/* ── 01 · Chef: agent orchestration graph ─────────────────────────── */
+/* ── 01 · StackTester: fault-injection lab ─────────────────────────────── */
+const SCENARIOS = ["latency", "bandwidth", "db timeout", "partition"];
+const FAULT = "#f87171";
+
+function Container({ x, y, label, sub, accent, dashed = false }: { x: number; y: number; label: string; sub: string; accent: string; dashed?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width="116" height="46" rx="4" fill="#060b17" stroke={dashed ? accent : "rgba(255,255,255,.18)"} strokeDasharray={dashed ? "4 3" : undefined} />
+      {[0, 1, 2].map((i) => <rect key={i} x={10 + i * 9} y="15" width="6" height="16" rx="1" fill={accent} opacity={0.25 + i * 0.25} />)}
+      <text x="44" y="22" fill="#e2e8f0" fontSize="12" fontFamily="var(--font-mono, monospace)">{label}</text>
+      <text x="44" y="36" fill="#64748b" fontSize="9" fontFamily="var(--font-mono, monospace)">{sub}</text>
+    </g>
+  );
+}
+
+export function StackTesterVisual({ accent }: { accent: string }) {
+  const link = (d: string) => <path d={d} fill="none" stroke={accent} strokeOpacity=".55" strokeWidth="1.4" strokeDasharray="5 4" className="fx-dash" />;
+  return (
+    <Panel title="resilience.lab" status="fault injection" accent={accent} label="StackTester: planning agent, deterministic fault injection with Toxiproxy against Redis and PostgreSQL, analysis agent and resilience scoring">
+      <div className="p-4 sm:p-6">
+        <div className="flex items-center gap-1 sm:gap-2.5">
+          <Node label="PLAN" sub="agent" delay={0} accent={accent} first />
+          <Flow className="min-w-2 max-w-10" />
+          <Node label="INJECT" sub="Toxiproxy" delay={1.5} accent={accent} />
+          <Flow className="min-w-2 max-w-10" />
+          <Node label="ANALYSE" sub="agent · RCA" delay={3} accent={accent} />
+        </div>
+
+        <div className="mt-5 rounded-[3px] border border-white/[0.07] bg-ink/50">
+          <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+            <span>docker compose · stack under test</span><span className="hidden sm:inline">deterministic</span>
+          </div>
+          <svg viewBox="0 0 560 150" className="block h-auto w-full" aria-hidden>
+            {link("M136 75 H210")}
+            {link("M326 75 C370 75 370 35 414 35")}
+            {link("M326 75 C370 75 370 115 414 115")}
+            <Container x={20} y={52} label="api" sub="service" accent={accent} />
+            <Container x={210} y={52} label="toxiproxy" sub="fault proxy" accent={accent} dashed />
+            <Container x={414} y={12} label="redis" sub="cache" accent={accent} />
+            <Container x={414} y={92} label="postgres" sub="database" accent={accent} />
+            {/* one fault at a time, cycling through the four validated scenarios */}
+            <g className="fx-step4 fx-first" style={{ animationDelay: "0s" }}>
+              <circle cx="372" cy="52" r="9" fill="none" stroke={FAULT} strokeWidth="1.5" /><text x="352" y="20" fill={FAULT} fontSize="10" fontFamily="monospace">+latency</text>
+            </g>
+            <g className="fx-step4" style={{ animationDelay: "2s" }}>
+              <circle cx="173" cy="75" r="9" fill="none" stroke={FAULT} strokeWidth="1.5" /><text x="140" y="104" fill={FAULT} fontSize="10" fontFamily="monospace">bandwidth↓</text>
+            </g>
+            <g className="fx-step4" style={{ animationDelay: "4s" }}>
+              <circle cx="372" cy="98" r="9" fill="none" stroke={FAULT} strokeWidth="1.5" /><text x="345" y="146" fill={FAULT} fontSize="10" fontFamily="monospace">timeout</text>
+            </g>
+            <g className="fx-step4" style={{ animationDelay: "6s" }}>
+              <path d="M364 44 l16 16 M380 44 l-16 16" stroke={FAULT} strokeWidth="2" /><text x="340" y="20" fill={FAULT} fontSize="10" fontFamily="monospace">partition</text>
+            </g>
+          </svg>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">scenarios</div>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {SCENARIOS.map((sc, i) => (
+                <span key={sc} className="relative overflow-hidden rounded-[3px] border border-white/10 bg-ink/60 px-2 py-1.5 text-center font-mono text-[10px] text-slate-300">
+                  <span aria-hidden className={`fx-step4 ${i === 0 ? "fx-first" : ""} absolute inset-0 border`} style={{ borderColor: FAULT, background: `${FAULT}1a`, animationDelay: `${i * 2}s` }} />
+                  <span className="relative">{sc}</span>
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-slate-500">
+              {["latency", "availability", "containment", "recovery"].map((m) => <span key={m}><span style={{ color: accent }}>●</span> {m}</span>)}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 sm:block sm:text-center">
+            <svg viewBox="0 0 120 66" className="h-14 w-24 sm:mx-auto" aria-hidden>
+              <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="8" strokeLinecap="round" />
+              <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke={accent} strokeWidth="8" strokeLinecap="round" strokeDasharray="4 6" opacity=".5" />
+              <line x1="60" y1="60" x2="60" y2="18" stroke="#fff" strokeWidth="2" className="fx-sweep" />
+              <circle cx="60" cy="60" r="4" fill="#fff" />
+            </svg>
+            <div className="font-mono text-[10px] uppercase leading-4 tracking-[0.12em] text-slate-500"><span className="text-white">100-pt</span> score<br />4 dimensions</div>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+/* ── 03 · Chef: agent orchestration graph ─────────────────────────── */
 export function ChefVisual({ accent }: { accent: string }) {
   return (
     <Panel title="agent.graph" status="orchestrating" accent={accent} label="Chef three-agent workflow: Planner, Architect and Coder sharing LangGraph state">
       <div className="p-4 sm:p-6">
-        <div className="flex items-center gap-2 rounded-[3px] border border-white/[0.08] bg-ink/60 px-3 py-2 font-mono text-[11px] text-zinc-400 sm:text-xs">
+        <div className="flex items-center gap-2 rounded-[3px] border border-white/[0.08] bg-ink/60 px-3 py-2 font-mono text-[11px] text-slate-400 sm:text-xs">
           <span style={{ color: accent }}>›</span>
           <span className="truncate">natural-language requirement</span>
           <span className="fx-blink ml-0.5 inline-block h-3.5 w-[7px]" style={{ background: accent }} aria-hidden />
@@ -27,8 +113,8 @@ export function ChefVisual({ accent }: { accent: string }) {
         <div className="relative mt-0 grid grid-cols-3" aria-hidden>
           {[0, 1, 2].map((i) => <div key={i} className="flex justify-center"><Flow vertical className="h-6 opacity-60" /></div>)}
         </div>
-        <div className="flex items-center gap-3 rounded-[3px] border border-dashed px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-400 sm:text-[11px]" style={{ borderColor: `${accent}55` }}>
-          <span style={{ color: accent }}>◆</span> shared graph state <span className="ml-auto hidden text-zinc-600 sm:inline">LangGraph</span>
+        <div className="flex items-center gap-3 rounded-[3px] border border-dashed px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400 sm:text-[11px]" style={{ borderColor: `${accent}55` }}>
+          <span style={{ color: accent }}>◆</span> shared graph state <span className="ml-auto hidden text-slate-600 sm:inline">LangGraph</span>
         </div>
 
         <div className="mt-5 flex items-end justify-between gap-4">
@@ -41,7 +127,7 @@ export function ChefVisual({ accent }: { accent: string }) {
               />
             ))}
           </div>
-          <div className="shrink-0 text-right font-mono text-[10px] leading-4 text-zinc-500 sm:text-[11px]">
+          <div className="shrink-0 text-right font-mono text-[10px] leading-4 text-slate-500 sm:text-[11px]">
             <div className="text-white">100+</div>project files
           </div>
         </div>
@@ -66,7 +152,7 @@ export function VoiceVisual({ accent }: { accent: string }) {
   return (
     <Panel title="livekit.room" status="● live" accent={accent} label="Voice AI streaming pipeline: speech to text, language model with tools and retrieval, text to speech">
       <div className="p-4 sm:p-6">
-        <div className="mb-2 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+        <div className="mb-2 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
           <span>user audio · VAD</span><span>endpoint 0.7s</span>
         </div>
         <svg viewBox="0 0 560 96" className="h-20 w-full sm:h-24" aria-hidden preserveAspectRatio="none">
@@ -98,14 +184,14 @@ export function VoiceVisual({ accent }: { accent: string }) {
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
           <div className="flex flex-wrap gap-1.5">
             {["order status", "order lookup", "start return", "policy"].map((t) => (
-              <span key={t} className="rounded-[3px] border border-white/10 bg-ink/60 px-2 py-1 font-mono text-[10px] text-zinc-400">
+              <span key={t} className="rounded-[3px] border border-white/10 bg-ink/60 px-2 py-1 font-mono text-[10px] text-slate-400">
                 <span style={{ color: accent }}>ƒ</span> {t}
               </span>
             ))}
           </div>
           <div className="flex gap-1.5 font-mono text-[10px]">
-            <span className="rounded-[3px] border px-2 py-1 text-zinc-300" style={{ borderColor: `${accent}55` }}>RAG · pgvector</span>
-            <span className="rounded-[3px] border px-2 py-1 text-zinc-300" style={{ borderColor: `${accent}55` }}>barge-in</span>
+            <span className="rounded-[3px] border px-2 py-1 text-slate-300" style={{ borderColor: `${accent}55` }}>RAG · pgvector</span>
+            <span className="rounded-[3px] border px-2 py-1 text-slate-300" style={{ borderColor: `${accent}55` }}>barge-in</span>
           </div>
         </div>
       </div>
@@ -113,7 +199,7 @@ export function VoiceVisual({ accent }: { accent: string }) {
   );
 }
 
-/* ── 03 · Cropie: NDVI field map ──────────────────────────────────── */
+/* ── 04 · Cropie: NDVI field map ──────────────────────────────────── */
 const ZONES = [
   { key: "healthy", label: "Healthy", color: "#4ade80" },
   { key: "moderate", label: "Moderate", color: "#facc15" },
@@ -164,8 +250,8 @@ export function CropieVisual({ accent }: { accent: string }) {
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="fx-scan absolute inset-0" style={{ background: `linear-gradient(to bottom, transparent 80%, ${accent}22 98%, ${accent} 100%)` }} />
         </div>
-        <div className="pointer-events-none absolute left-2 top-2 rounded-[2px] bg-ink/80 px-2 py-1 font-mono text-[10px] text-zinc-300 backdrop-blur">315 × 316 px</div>
-        <div className="pointer-events-none absolute bottom-2 right-2 rounded-[2px] bg-ink/80 px-2 py-1 font-mono text-[10px] text-zinc-300 backdrop-blur">99,540 valid px</div>
+        <div className="pointer-events-none absolute left-2 top-2 rounded-[2px] bg-ink/80 px-2 py-1 font-mono text-[10px] text-slate-300 backdrop-blur">315 × 316 px</div>
+        <div className="pointer-events-none absolute bottom-2 right-2 rounded-[2px] bg-ink/80 px-2 py-1 font-mono text-[10px] text-slate-300 backdrop-blur">99,540 valid px</div>
       </div>
 
       <div className="p-4 sm:px-6">
@@ -176,7 +262,7 @@ export function CropieVisual({ accent }: { accent: string }) {
               onMouseEnter={() => setFocus(z.key)} onMouseLeave={() => setFocus(null)}
               onFocus={() => setFocus(z.key)} onBlur={() => setFocus(null)}
               onClick={() => setFocus(focus === z.key ? null : z.key)}
-              className="flex min-h-8 items-center gap-2 rounded-[3px] border border-white/10 bg-ink/60 px-2.5 font-mono text-[11px] text-zinc-300 transition-colors hover:border-white/30"
+              className="flex min-h-8 items-center gap-2 rounded-[3px] border border-white/10 bg-ink/60 px-2.5 font-mono text-[11px] text-slate-300 transition-colors hover:border-white/30"
             >
               <i className="h-2 w-2 rounded-[1px]" style={{ background: z.color }} aria-hidden />{z.label}
             </button>
@@ -190,7 +276,7 @@ export function CropieVisual({ accent }: { accent: string }) {
               </div>
             ))}
           </div>
-          <div className="mt-1.5 flex justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 sm:text-[10px]">
+          <div className="mt-1.5 flex justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500 sm:text-[10px]">
             <span>acquire</span><span>ndvi</span><span className="hidden sm:inline">inference</span><span>yield</span><span>recommend</span>
           </div>
         </div>
@@ -200,6 +286,7 @@ export function CropieVisual({ accent }: { accent: string }) {
 }
 
 export function ProjectVisual({ project }: { project: Project }) {
+  if (project.id === "stacktester") return <StackTesterVisual accent={project.accent} />;
   if (project.id === "chef") return <ChefVisual accent={project.accent} />;
   if (project.id === "voice") return <VoiceVisual accent={project.accent} />;
   return <CropieVisual accent={project.accent} />;

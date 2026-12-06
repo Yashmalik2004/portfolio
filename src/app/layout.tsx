@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Shell from "@/components/Shell";
+import Backdrop from "@/components/scene/Backdrop";
 import { profile } from "@/data/portfolio";
 
-const title = `${profile.name} — Agentic AI & Machine Learning Engineer`;
-const description = "Portfolio of Yash Malik: multi-agent AI systems, machine learning and backend engineering. NIT Hamirpur Hackathon 2025 winner.";
+const title = `${profile.name} — AI Engineer | Agentic AI Developer`;
+const description = "Portfolio of Yash Malik, AI Engineer focused on Agentic AI, LLM-powered applications and applied machine learning: multi-agent systems with LangGraph, RAG, computer vision and full-stack AI products.";
 
 export const metadata: Metadata = {
   title,
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website" },
   twitter: { card: "summary", title, description },
 };
-export const viewport: Viewport = { themeColor: "#08060f" };
+export const viewport: Viewport = { themeColor: "#03050b" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Shell>{children}</Shell>
+        <Shell>
+          <Backdrop />
+          <div className="relative z-10">{children}</div>
+        </Shell>
       </body>
     </html>
   );
