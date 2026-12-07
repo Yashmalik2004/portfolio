@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { cine } from "./timeline";
 
 /**
  * 2D-canvas "screen UIs" drawn into CanvasTextures. Each painter is a pure function of time,
@@ -19,19 +20,35 @@ export const C = {
   faint: "#3a4a66",
 };
 
-export type Screen = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; texture: THREE.CanvasTexture };
+export type Screen = {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  texture: THREE.CanvasTexture;
+  /** When the display mesh was last drawn (attach `markSeen` as its onBeforeRender). */
+  seen: number;
+  markSeen: () => void;
+};
+
+/**
+ * True if the screen was on camera within the last few frames. Off-camera screens skip their
+ * repaint and texture upload; one comes back into view, it repaints on the next tick.
+ */
+export const onCamera = (s: Screen) => !cine.playing || performance.now() - s.seen < 120;
 
 export function createScreen(w: number, h: number, maxAniso = 8): Screen {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  // A CPU-backed canvas: uploading a GPU-accelerated 2D canvas into WebGL forces a slow
+  // GPU readback on every repaint, which halved the frame rate. Same pixels either way.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = maxAniso;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
-  return { canvas, ctx, texture };
+  const screen: Screen = { canvas, ctx, texture, seen: 0, markSeen: () => { screen.seen = performance.now(); } };
+  return screen;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

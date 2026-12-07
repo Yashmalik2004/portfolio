@@ -75,6 +75,7 @@ export default function Backdrop() {
       const isDim = p > 0.95;
       if (isDim !== wasDim) {
         wasDim = isDim;
+        cine.dimmed = isDim;
         setDimmed(isDim);
         window.dispatchEvent(new CustomEvent("scene:dim", { detail: isDim }));
       }

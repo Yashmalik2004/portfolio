@@ -110,6 +110,8 @@ export const cine = {
   playing: true,
   reduced: false,
   phase: 0,
+  /** True while page content covers the scene (set by Backdrop on scroll). */
+  dimmed: false,
   /** Debug only (?cam=px,py,pz,tx,ty,tz,fov): pins the camera for reviewing details. */
   camOverride: null as number[] | null,
   listeners: new Set<(phase: number) => void>(),

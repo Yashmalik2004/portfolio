@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { highlights, profile } from "@/data/portfolio";
 import { cine, LOOP, REVEAL_END, REVEAL_START } from "./timeline";
-import { createScreen, paintLaptop, SANS, MONO } from "./screens";
+import { createScreen, onCamera, paintLaptop, SANS, MONO } from "./screens";
 
 const LID_TILT = -0.26; // ~15° past vertical
 const ALU = "#1d222e";
@@ -56,7 +56,7 @@ export default function Laptop() {
     // Throttle redraws: smooth while in close-up, a few fps otherwise.
     const fps = close ? 30 : 6;
     const slot = Math.floor(t * fps);
-    if (slot === last.current) return;
+    if (slot === last.current || !onCamera(screen)) return;
     last.current = slot;
     paintLaptop(screen, t, reveal, PROFILE);
     screen.texture.needsUpdate = true;
@@ -97,7 +97,7 @@ export default function Laptop() {
           <meshBasicMaterial color="#22d3ee" toneMapped={false} />
         </mesh>
         {/* display */}
-        <mesh position={[0, 0.11, 0.0005]}>
+        <mesh position={[0, 0.11, 0.0005]} onBeforeRender={screen.markSeen}>
           <planeGeometry args={[0.32, 0.2]} />
           <meshBasicMaterial map={screen.texture} toneMapped={false} color="#e8e8e8" />
         </mesh>

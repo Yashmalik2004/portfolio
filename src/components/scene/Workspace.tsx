@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Grid, MeshReflectorMaterial, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { cine } from "./timeline";
-import { createScreen, paintCode, paintGraph, paintHoloNet, paintHoloRag, paintHoloWave, paintTelemetry, type Screen } from "./screens";
+import { createScreen, onCamera, paintCode, paintGraph, paintHoloNet, paintHoloRag, paintHoloWave, paintTelemetry, type Screen } from "./screens";
 import type { Tier } from "./Stage";
 
 const DESK_W = 2.3, DESK_D = 0.8, DESK_Y = 0.74, DESK_Z = -0.55;
@@ -29,7 +29,7 @@ function useLiveScreen(w: number, h: number, paint: (s: Screen, t: number) => vo
   useEffect(() => () => screen.texture.dispose(), [screen]);
   useFrame(() => {
     const slot = Math.floor(cine.time * fps + offset);
-    if (slot === last.current) return;
+    if (slot === last.current || !onCamera(screen)) return;
     last.current = slot;
     paint(screen, cine.time);
     screen.texture.needsUpdate = true;
@@ -48,7 +48,7 @@ function Monitor({ w, h, position, rotY = 0, paint, fps, offset, res }: {
       <RoundedBox args={[w + 0.025, h + 0.025, 0.028]} radius={0.008} smoothness={3} castShadow>
         <meshStandardMaterial color="#0b0e15" metalness={0.6} roughness={0.4} />
       </RoundedBox>
-      <mesh position={[0, 0, 0.0145]}>
+      <mesh position={[0, 0, 0.0145]} onBeforeRender={screen.markSeen}>
         <planeGeometry args={[w, h]} />
         <meshBasicMaterial map={screen.texture} toneMapped={false} color="#e6e6e6" />
       </mesh>
@@ -208,7 +208,7 @@ function Hologram({ position, rotation, size, paint, seed }: {
   });
   return (
     <group ref={ref} position={position} rotation={rotation}>
-      <mesh>
+      <mesh onBeforeRender={screen.markSeen}>
         <planeGeometry args={size} />
         <meshBasicMaterial map={screen.texture} transparent opacity={0.85} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>

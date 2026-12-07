@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
@@ -9,7 +9,7 @@ import CameraRig from "./CameraRig";
 import Character from "./Character";
 import Laptop from "./Laptop";
 import Workspace from "./Workspace";
-import { SCREEN } from "./timeline";
+import { cine, SCREEN } from "./timeline";
 
 export type Tier = "high" | "medium" | "low";
 
@@ -58,17 +58,62 @@ function Lights({ tier }: { tier: Tier }) {
   );
 }
 
-/**
- * Drop resolution while page content covers the scene; restore it in the hero.
- * Listens to a window event rather than props so scrolling never re-renders the scene graph.
- */
-function AdaptiveDpr({ base }: { base: number }) {
-  const setDpr = useThree((s) => s.setDpr);
+/** Subscribe to the scroll-dim state (page content covering the scene). */
+function useDimmed() {
+  const [dimmed, setDimmed] = useState(cine.dimmed);
   useEffect(() => {
-    const on = (e: Event) => setDpr((e as CustomEvent<boolean>).detail ? Math.min(base, 1) : base);
+    const on = (e: Event) => setDimmed((e as CustomEvent<boolean>).detail);
     window.addEventListener("scene:dim", on);
+    setDimmed(cine.dimmed); // in case it changed before this mounted
     return () => window.removeEventListener("scene:dim", on);
-  }, [base, setDpr]);
+  }, []);
+  return dimmed;
+}
+
+/**
+ * While page content covers the scene (behind a 74% dark layer), spend less GPU on detail nobody
+ * can see: 1x resolution and frozen shadow maps. Full quality returns in the hero. This keeps the
+ * GPU free for the browser's own scrolling and compositing.
+ */
+function DimSavings({ base }: { base: number }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const gl = useThree((s) => s.gl);
+  const dimmed = useDimmed();
+  useEffect(() => {
+    setDpr(dimmed ? Math.min(base, 1) : base);
+    gl.shadowMap.autoUpdate = !dimmed;
+    gl.shadowMap.needsUpdate = true;
+  }, [dimmed, base, setDpr, gl]);
+  return null;
+}
+
+function Effects({ tier }: { tier: Tier }) {
+  const dimmed = useDimmed();
+  // MSAA is the single most expensive pass; under the dim layer its effect is invisible.
+  const msaa = tier === "high" && !dimmed ? 4 : 0;
+  return (
+    <EffectComposer multisampling={msaa} enableNormalPass={false}>
+      <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.9} luminanceSmoothing={0.15} />
+      <Vignette offset={0.28} darkness={0.7} />
+    </EffectComposer>
+  );
+}
+
+/**
+ * Compile every shader before the scene fades in (in parallel where the browser supports it),
+ * so the first seconds of the animation don't stutter.
+ */
+function Warmup({ onReady }: { onReady: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    let alive = true;
+    gl.compileAsync(scene, camera)
+      .catch(() => undefined)
+      .finally(() => { if (alive) requestAnimationFrame(() => requestAnimationFrame(onReady)); });
+    return () => { alive = false; };
+  }, [gl, scene, camera, onReady]);
   return null;
 }
 
@@ -87,12 +132,14 @@ export default function Stage({ tier, animate, onReady, onDecline }: { tier: Tie
         gl.toneMappingExposure = 1.5;
         scene.background = new THREE.Color("#03050b");
         scene.fog = new THREE.FogExp2("#03050b", 0.075);
-        requestAnimationFrame(onReady);
       }}
       aria-hidden
     >
-      <AdaptiveDpr base={base} />
-      <PerformanceMonitor flipflops={2} onDecline={onDecline} />
+      <DimSavings base={base} />
+      {/* Safety net for genuinely struggling devices only: a sustained frame rate under ~22 fps.
+          (drei's default would downgrade below 50 fps, which recompiles shaders mid-animation
+          and freezes the page for seconds, on hardware that handles the scene fine.) */}
+      <PerformanceMonitor bounds={() => [22, 1000]} flipflops={1} onDecline={onDecline} />
       <CameraRig />
       <Lights tier={tier} />
       <Suspense fallback={null}>
@@ -105,13 +152,9 @@ export default function Stage({ tier, animate, onReady, onDecline }: { tier: Tie
         <Workspace tier={tier} />
         <Laptop />
         <Character />
+        <Warmup onReady={onReady} />
       </Suspense>
-      {effects && (
-        <EffectComposer multisampling={tier === "high" ? 4 : 0} enableNormalPass={false}>
-          <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.9} luminanceSmoothing={0.15} />
-          <Vignette offset={0.28} darkness={0.7} />
-        </EffectComposer>
-      )}
+      {effects && <Effects tier={tier} />}
     </Canvas>
   );
 }
