@@ -16,7 +16,7 @@ All content lives in `src/data/portfolio.ts`. Project case studies (StackTester,
 ## Cinematic 3D background (`src/components/scene/`)
 - `Backdrop.tsx`: fixed full-screen layer mounted once in `app/layout.tsx`, so the scene never resets while the page scrolls. Detects WebGL, quality tier and reduced motion; scroll-linked dimming; pause/play control.
 - `Stage.tsx`: canvas, lighting, procedural reflection environment, bloom/vignette. `timeline.ts`: camera keyframes on a closed spline (seamless loop) and shared timing state. `CameraRig.tsx`: drives the camera.
-- `Character.tsx`: procedural stylised likeness (no external model). `Laptop.tsx` + `screens.ts`: canvas-texture screens, including the profile reveal. `Workspace.tsx`: desk, monitors, props, holograms.
+- `Character.tsx` + `face.ts`: the character. The head is lofted from proportions measured on the portrait, with the portrait (`public/face.jpg`, a crop of the original) projected onto the face and the front of the hair; body animated with 2-bone IK (no external model). `Laptop.tsx` + `screens.ts`: canvas-texture screens, including the profile reveal. `Workspace.tsx`: desk, monitors, props, holograms.
 - Review helpers (query string): `?t=45&freeze` jumps to and holds a moment in the loop, `?tier=high|medium|low` forces quality, `?cam=px,py,pz,tx,ty,tz,fov` pins the camera.
 
 ## Contact form

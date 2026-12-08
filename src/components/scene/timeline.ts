@@ -36,8 +36,9 @@ export const KEYS: Key[] = [
   // 1 · Establishing: wide, high, left of the workstation, drifting in.
   { pos: [-4.6, 2.5, 1.0], target: [0, 0.95, -0.4], fov: 38, dur: 5.5, phase: 0 },
   { pos: [-3.0, 1.9, -0.55], target: [0, 1.05, -0.3], fov: 36, dur: 5, phase: 0 },
-  // 2 · Character focus: three-quarter view of the face, then the typing hands.
-  { pos: [-1.4, 1.45, -0.4], target: [0, 1.18, 0.02], fov: 32, dur: 4.5, phase: 1 },
+  // 2 · Character focus: front three-quarter view of the face (from over the desk, where the
+  //     likeness reads best), then the typing hands.
+  { pos: [-0.58, 1.38, -0.8], target: [0, 1.25, 0.0], fov: 27, dur: 4.5, phase: 1 },
   { pos: [-1.0, 1.3, -0.28], target: [0, 1.08, -0.12], fov: 30, dur: 4.5, phase: 1 },
   // 3 · Orbit behind the chair to reveal the monitor wall.
   { pos: [-2.1, 1.55, 1.1], target: [0, 1.0, -0.4], fov: 36, dur: 5, phase: 2 },

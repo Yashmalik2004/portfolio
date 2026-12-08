@@ -51,9 +51,9 @@ function Lights({ tier }: { tier: Tier }) {
       {/* rims: violet behind-right, cyan behind-left */}
       <spotLight position={[1.8, 2.4, 1.9]} angle={0.5} penumbra={1} intensity={55} distance={8} decay={2} color="#8b5cf6" target={targets} />
       <spotLight position={[-2.0, 2.0, 1.6]} angle={0.5} penumbra={1} intensity={35} distance={8} decay={2} color="#22d3ee" target={targets} />
-      {/* faint warm fill so skin doesn't go grey */}
-      <pointLight position={[0.5, 1.42, -0.35]} intensity={1.4} distance={2} decay={2} color="#ffd2b8" />
-      <pointLight position={[-0.5, 1.42, -0.4]} intensity={1.1} distance={2} decay={2} color="#ffd2b8" />
+      {/* faint warm fill so skin doesn't go grey (kept low: the face texture has its own light) */}
+      <pointLight position={[0.5, 1.42, -0.35]} intensity={0.45} distance={2} decay={2} color="#ffd2b8" />
+      <pointLight position={[-0.5, 1.42, -0.4]} intensity={0.4} distance={2} decay={2} color="#ffd2b8" />
     </>
   );
 }

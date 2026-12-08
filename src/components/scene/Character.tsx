@@ -2,20 +2,22 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { useTexture } from "@react-three/drei";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { earGeometry, FACE_COLORS, faceMaterial, headGeometry, photoSampler, projectHair, skullPoint } from "./face";
 import { cine } from "./timeline";
 
 /**
- * Stylised 3D likeness of Yash, modelled after the reference photo: swept-up dark hair,
- * full short beard, clear rectangular glasses, navy blazer over a white open-collar shirt.
- * Built from procedural geometry (no external model), animated with simple 2-bone IK so
- * the hands stay on the laptop keyboard while the torso breathes and shifts posture.
+ * 3D likeness of Yash. The head is lofted from proportions measured on his portrait and the
+ * portrait itself is projected onto the face and the front of the hair (see face.ts); the hair
+ * grows from the same skull surface. Body: navy blazer over a white open-collar shirt, animated
+ * with simple 2-bone IK so the hands stay on the keyboard while the torso breathes and shifts.
  *
  * Facing: −Z (towards the desk). Seated at the origin.
  */
 
-const SKIN = "#b87a5a";
-const HAIR = "#1a120d";
+/** Body skin (hands, neck), matched to the face texture as lit in the scene. */
+const SKIN = "#9a6248";
 const NAVY = "#1a2440";
 const TROUSER = "#121827";
 const SHIRT = "#a3abb9";
@@ -26,40 +28,73 @@ function noise3(x: number, y: number, z: number) {
   return s - Math.floor(s);
 }
 
+/** Smooth 3D value noise (trilinear, smoothstep-faded) in [0, 1]. */
+function vnoise(x: number, y: number, z: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const f = (t: number) => t * t * (3 - 2 * t);
+  const u = f(x - xi), v = f(y - yi), w = f(z - zi);
+  const h = (a: number, b: number, c: number) => noise3(xi + a, yi + b, zi + c);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(
+    l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v),
+    l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v),
+    w
+  );
+}
+
 /**
  * Hair as one shell around the cranium, trimmed along a hairline (high at the forehead, down to
  * the nape at the back) and displaced into combed-back strands with a swept-up front.
  */
 function hairShell() {
-  const g = new THREE.SphereGeometry(1, 96, 64).toNonIndexed();
+  const g = new THREE.SphereGeometry(1, 192, 128).toNonIndexed();
   const p = g.attributes.position as THREE.BufferAttribute;
-  const keep: number[] = [];
-  const v = new THREE.Vector3();
-  const edge = (x: number, y: number, z: number) => y - (0.1 - z * 0.52 - Math.abs(x) * 0.08);
+  const keep: number[] = [], cut: number[] = [];
+  const v = new THREE.Vector3(), sk = new THREE.Vector3();
+  // Hairline. At the front it follows the photo's own hairline (fitted in unit-sphere space,
+  // just inside the hair) so the seam between 3D hair and projected forehead never shows; at
+  // the sides it comes down to the ear tops, and at the back to the nape.
+  const front = (x: number) => 0.73 - 0.1 * x * x - 1.2 * x ** 8;
+  const back = (x: number, z: number) => 0.1 - z * 0.7 - Math.abs(x) * 0.08;
+  const edge = (x: number, y: number, z: number) => {
+    const s = Math.min(1, Math.max(0, (-z - 0.2) / 0.4));
+    return y - (back(x, z) + (front(Math.min(1, Math.abs(x))) - back(x, z)) * s * s * (3 - 2 * s));
+  };
   const hairline = (x: number, y: number, z: number) => edge(x, y, z) > 0;
+  // Keep every triangle touching the hair region; the exact hairline is cut per pixel in the
+  // shader (via the interpolated `cut` value), so the edge is smooth instead of stair-stepped.
   for (let i = 0; i < p.count; i += 3) {
-    let ok = true;
-    for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, i + k); if (!hairline(v.x, v.y, v.z)) ok = false; }
+    let ok = false;
+    for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, i + k); if (hairline(v.x, v.y, v.z)) ok = true; }
     if (!ok) continue;
     for (let k = 0; k < 3; k++) {
       v.fromBufferAttribute(p, i + k);
       const top = Math.max(0, v.y);
       const front = Math.max(0, -v.z);
-      // combed-back ridges (vary across X, flow along Z) + soft clumps
-      const ridge = Math.sin(v.x * 34 + Math.sin(v.z * 4) * 1.5) * 0.5 + 0.5;
-      const clump = noise3(Math.round(v.x * 6), Math.round(v.y * 6), Math.round(v.z * 6));
+      // messy, textured volume: big soft clumps, smaller tufts, and fine strands that flow
+      // up and back from the forehead (stretched along Z so they read as swept hair)
+      const clump = vnoise(v.x * 3.2 + 7, v.y * 3.2, v.z * 1.6);
+      const tuft = vnoise(v.x * 9 + 3, v.y * 9, v.z * 3.5);
+      const ridge = vnoise(v.x * 26, v.y * 26, v.z * 5);
       // taper to the scalp at the hairline so hair meets skin instead of forming a ledge
-      const e = Math.min(1, Math.max(0, edge(v.x, v.y, v.z) / 0.35));
+      cut.push(edge(v.x, v.y, v.z));
+      const e = Math.min(1, Math.max(0, edge(v.x, v.y, v.z) / (0.3 + 0.3 * front)));
       const taper = e * e * (3 - 2 * e);
-      let d = 1.012 + taper * (0.035 + 0.04 * ridge * (0.3 + top) + 0.02 * clump + 0.16 * top * top);
-      // swept-up quiff: lift the front of the crown upwards and slightly back, not forwards
-      d += taper * 0.05 * Math.pow(front, 1.4) * Math.pow(top, 1.1);
-      const lift = taper * 0.2 * Math.pow(front, 1.2) * Math.pow(top, 0.8);
-      keep.push(v.x * d, v.y * d + lift, v.z * d + lift * 0.25);
+      // Thickness in metres above the skull: most volume on the crown and sides, little at the
+      // front so it never hangs over the brow; clumps and tufts keep it from looking moulded.
+      const brow = 1 - 0.6 * front * (1 - top);
+      let h = 0.0015 + taper * brow * (0.004 + 0.008 * clump * (0.4 + top) + 0.004 * tuft + 0.0014 * ridge + 0.02 * top * top);
+      // fullness at the sides above the ears
+      h += taper * 0.03 * v.x * v.x * Math.max(0, v.y + 0.1);
+      // swept-up quiff: the front of the crown lifts upwards and slightly back, not forwards
+      const lift = taper * 0.024 * Math.pow(front, 1.2) * Math.pow(top, 0.8);
+      skullPoint(v.x, v.y, v.z, sk);
+      keep.push(sk.x + v.x * h, sk.y + v.y * h + lift, sk.z + v.z * h + lift * 0.25);
     }
   }
   const raw = new THREE.BufferGeometry();
   raw.setAttribute("position", new THREE.Float32BufferAttribute(keep, 3));
+  raw.setAttribute("cut", new THREE.Float32BufferAttribute(cut, 1));
   const out = mergeVertices(raw, 1e-5); // shared vertices -> smooth normals
   out.computeVertexNormals();
   return out;
@@ -154,86 +189,44 @@ function Hand({ side, handRef, fingers }: { side: 1 | -1; handRef: React.RefObje
 }
 
 function Head({ blink }: { blink: React.RefObject<THREE.Group | null> }) {
-  const skin = useMemo(() => new THREE.MeshPhysicalMaterial({ color: SKIN, roughness: 0.58, sheen: 0.25, sheenColor: new THREE.Color("#ffb38a") }), []);
-  const hair = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ color: HAIR, roughness: 0.6, sheen: 0.5, sheenColor: new THREE.Color("#4a3428"), sheenRoughness: 0.45 }),
-    []
+  const photo = useTexture("/face.jpg");
+  const face = useMemo(() => {
+    photo.colorSpace = THREE.SRGBColorSpace;
+    photo.anisotropy = 8;
+    return faceMaterial(photo);
+  }, [photo]);
+  const sample = useMemo(() => photoSampler(photo.image as HTMLImageElement), [photo]);
+  const headGeo = useMemo(() => headGeometry(sample), [sample]);
+  const ears = useMemo(() => [earGeometry(-1, sample), earGeometry(1, sample)], [sample]);
+  const hairGeo = useMemo(
+    () => projectHair(hairShell(), new THREE.Matrix4(), sample),
+    [sample]
   );
-  const beard = useMemo(() => new THREE.MeshStandardMaterial({ color: "#1f1712", roughness: 0.97, side: THREE.DoubleSide }), []);
+  // eyelid tone = the photo's skin at the same albedo scale as the face material
+  const lid = useMemo(() => new THREE.MeshStandardMaterial({ color: FACE_COLORS.skin.clone().multiplyScalar(0.56), roughness: 0.6 }), []);
   const frame = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ color: "#aab5c2", roughness: 0.2, transparent: true, opacity: 0.32, clearcoat: 1 }),
+    () => new THREE.MeshPhysicalMaterial({ color: "#dfe6ee", roughness: 0.15, transparent: true, opacity: 0.2, clearcoat: 1 }),
     []
-  );
-  const lens = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ color: "#d6ecff", roughness: 0.02, transparent: true, opacity: 0.08, clearcoat: 1, depthWrite: false }),
-    []
-  );
-  const hairGeo = useMemo(hairShell, []);
-  const beardGeo = useMemo(() => {
-    const g = new THREE.SphereGeometry(1, 48, 28);
-    const p = g.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const n = 1 + 0.03 * noise3(Math.round(p.getX(i) * 16), Math.round(p.getY(i) * 16), Math.round(p.getZ(i) * 16));
-      p.setXYZ(i, p.getX(i) * n, p.getY(i) * n, p.getZ(i) * n);
-    }
-    g.computeVertexNormals();
-    return g;
-  }, []);
-
-  const rim = (w: number, h: number, t: number) => (
-    <>
-      <mesh position={[0, h / 2, 0]} material={frame}><boxGeometry args={[w, t * 1.5, t]} /></mesh>
-      <mesh position={[0, -h / 2, 0]} material={frame}><boxGeometry args={[w, t, t]} /></mesh>
-      <mesh position={[-w / 2, 0, 0]} material={frame}><boxGeometry args={[t, h, t]} /></mesh>
-      <mesh position={[w / 2, 0, 0]} material={frame}><boxGeometry args={[t, h, t]} /></mesh>
-      <mesh material={lens}><planeGeometry args={[w, h]} /></mesh>
-    </>
   );
 
   return (
     <group>
-      {/* cranium + lower face volume (jaw and chin under the beard) */}
-      <mesh castShadow material={skin} scale={[0.074, 0.098, 0.09]}><sphereGeometry args={[1, 48, 32]} /></mesh>
-      <mesh material={skin} position={[0, -0.042, -0.012]} scale={[0.064, 0.058, 0.076]}><sphereGeometry args={[1, 32, 20]} /></mesh>
-      {/* ears: flat, set back */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} material={skin} position={[s * 0.073, -0.002, 0.008]} rotation={[0, s * 0.35, 0]} scale={[0.009, 0.024, 0.016]}><sphereGeometry args={[1, 14, 10]} /></mesh>
-      ))}
-      {/* nose: bridge, tip and wings */}
-      <mesh material={skin} position={[0, -0.004, -0.084]} rotation={[0.36, 0, 0]} scale={[0.0085, 0.025, 0.0125]}><sphereGeometry args={[1, 20, 14]} /></mesh>
-      <mesh material={skin} position={[0, -0.019, -0.091]} scale={[0.0105, 0.0078, 0.009]}><sphereGeometry args={[1, 20, 14]} /></mesh>
-      {/* eyes */}
-      <group ref={blink} position={[0, 0.012, 0]}>
+      {/* head and face: real photo projected onto a mesh lofted from its proportions */}
+      <mesh castShadow geometry={headGeo} material={face} />
+      {ears.map((g, i) => <mesh key={i} geometry={g} material={face} />)}
+      {/* eyelids: only shown for the length of a blink */}
+      <group ref={blink} visible={false}>
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.028, 0, -0.0775]}>
-            <mesh scale={[0.0098, 0.006, 0.006]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color="#d9d1c6" roughness={0.35} /></mesh>
-            <mesh position={[s * -0.0006, -0.0003, -0.0056]} scale={[0.0047, 0.0047, 0.0016]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#20150d" roughness={0.12} /></mesh>
-            <mesh material={beard} position={[0, 0.0052, -0.0035]} rotation={[0.3, 0, Math.PI / 2]}><capsuleGeometry args={[0.0013, 0.017, 3, 6]} /></mesh>
-          </group>
+          <mesh key={s} material={lid} position={[s * 0.032, 0.0125, -0.0675]} scale={[0.0125, 0.0066, 0.0045]}><sphereGeometry args={[1, 16, 10]} /></mesh>
         ))}
       </group>
-      {/* eyebrows: thick, straight, dark */}
+      {/* hair: full, swept-up, textured */}
+      <mesh castShadow material={face} geometry={hairGeo} />
+      {/* glasses: the clear front frames are in the photo itself; these are the arms, from the
+          frame's hinges back over the ears, so the glasses still read from the side */}
       {[-1, 1].map((s) => (
-        <mesh key={s} material={beard} position={[s * 0.029, 0.029, -0.083]} rotation={[0.25, s * 0.2, Math.PI / 2 - s * 0.06]} scale={[1, 1, 0.6]}><capsuleGeometry args={[0.0036, 0.024, 4, 8]} /></mesh>
+        <mesh key={s} material={frame} position={[s * 0.0745, 0.0085, -0.013]} rotation={[0.04, s * 0.09, 0]}><boxGeometry args={[0.0024, 0.0032, 0.052]} /></mesh>
       ))}
-      {/* beard: short, dense shell following the jaw; sideburns join the hair */}
-      <mesh castShadow material={beard} geometry={beardGeo} position={[0, -0.05, -0.006]} scale={[0.069, 0.062, 0.082]} />
-      {/* moustache + lips */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} material={beard} position={[s * 0.0105, -0.0355, -0.0905]} rotation={[0.1, s * -0.35, Math.PI / 2 + s * 0.32]} scale={[1, 1, 0.55]}><capsuleGeometry args={[0.0048, 0.017, 4, 8]} /></mesh>
-      ))}
-      <mesh position={[0, -0.048, -0.0925]} rotation={[0, 0, Math.PI / 2]} scale={[0.85, 1, 0.6]}><capsuleGeometry args={[0.0042, 0.018, 4, 8]} /><meshStandardMaterial color="#7f4a42" roughness={0.5} /></mesh>
-      {/* hair: tilted cap (higher hairline at the front) + swept-up quiff */}
-      <mesh castShadow material={hair} geometry={hairGeo} position={[0, 0.002, 0.002]} scale={[0.079, 0.102, 0.095]} />
-      {/* clear rectangular glasses */}
-      <group position={[0, 0.012, -0.095]}>
-        <group position={[-0.03, 0, 0]}>{rim(0.044, 0.029, 0.0028)}</group>
-        <group position={[0.03, 0, 0]}>{rim(0.044, 0.029, 0.0028)}</group>
-        <mesh material={frame} position={[0, 0.006, 0]}><boxGeometry args={[0.016, 0.0028, 0.003]} /></mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} material={frame} position={[s * 0.071, 0.01, 0.048]} rotation={[0, s * 0.1, 0]}><boxGeometry args={[0.0028, 0.0032, 0.096]} /></mesh>
-        ))}
-      </group>
     </group>
   );
 }
@@ -282,15 +275,12 @@ export default function Character() {
     chest.current?.scale.set(br, 1, br);
 
     head.current.rotation.set(
-      -0.3 + 0.03 * Math.sin(t * 0.8) * typing - 0.12 * glance,
+      -0.1 + 0.03 * Math.sin(t * 0.8) * typing - 0.1 * glance,
       0.55 * glance + 0.05 * Math.sin(t * 0.37),
       0.03 * Math.sin(t * 0.29),
       "YXZ"
     );
-    if (blink.current) {
-      const b = t % 3.9;
-      blink.current.scale.y = b < 0.13 ? 0.12 : 1;
-    }
+    if (blink.current) blink.current.visible = t % 3.9 < 0.13;
 
     // Shoulders follow the torso; wrists stay planted on the laptop palm rest.
     torso.current.updateMatrixWorld();
@@ -355,8 +345,8 @@ export default function Character() {
         {[-1, 1].map((s) => (
           <mesh key={s} castShadow material={navy} position={[s * 0.172, 0.462, 0.0]} scale={[0.074, 0.07, 0.077]}><sphereGeometry args={[1, 18, 12]} /></mesh>
         ))}
-        {/* neck */}
-        <mesh material={skin} position={[0, 0.6, -0.005]}><cylinderGeometry args={[0.046, 0.052, 0.08, 18]} /></mesh>
+        {/* neck: an open tube running up inside the head, so no end cap can ever show */}
+        <mesh material={skin} position={[0, 0.635, 0.002]}><cylinderGeometry args={[0.045, 0.051, 0.15, 20, 1, true]} /></mesh>
         {/* open shirt collar around the neck */}
         <mesh material={shirt} position={[0, 0.572, 0.0]}><cylinderGeometry args={[0.058, 0.066, 0.04, 20, 1, true]} /></mesh>
         <group ref={head} position={[0, 0.655, -0.02]}>
